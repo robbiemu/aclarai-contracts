@@ -3,7 +3,7 @@ Shared Python types and provider interfaces for evidence, citations, relationshi
 
 ## Version 1
 
-Install with `python -m pip install .` on Python 3.11 or newer. The distribution
+Use the local candidate wheel or, once published, install with `python -m pip install aclarai-contracts==0.2.0` on Python 3.11 or newer. The distribution
 has no runtime dependencies. Consumers check API_VERSION before invoking a plugin.
 Use to_dict and from_dict for JSON data. Retain the API version in the enclosing
 store or transport. Unknown fields fail closed.
@@ -16,7 +16,7 @@ assertion to the original. A proposed_test is pending. Only complete answers
 establish absence. Writer is a separate capability. Providers remain responsible
 for access checks, complete citation sets and currentness.
 
-Version 1.1 adds optional evidence succession types under `API_VERSION = 1`.
+Package 0.2.0 includes optional evidence succession types under `API_VERSION = 1`.
 `EvidenceIdentity` names a logical item within a scope and source.
 `EvidenceRevision` pairs it with a whole, exact native `Ref`. Existing citations
 keep their original refs. A `Succession` records one-to-one continuity (`same`),

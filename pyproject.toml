@@ -1,9 +1,38 @@
 [build-system]
-requires = ["hatchling>=1.25"]
+requires = ["hatchling==1.33.0"]
 build-backend = "hatchling.build"
 
 [project]
 name = "aclarai-contracts"
-version = "1.1.0"
+version = "0.2.0"
+description = "Versioned Python contracts for scoped knowledge, evidence and editorial review."
+readme = "README.md"
 requires-python = ">=3.11"
+license = "LGPL-3.0-only"
+license-files = ["LICENSE", "COPYING", "NOTICE"]
+authors = [{name = "aclarai contributors"}]
+keywords = ["aclarai", "knowledge-management", "evidence"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Programming Language :: Python :: 3 :: Only",
+    "Operating System :: POSIX",
+    "Operating System :: MacOS",
+    "Topic :: Text Processing",
+]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/robbiemu/aclarai"
+Source = "https://github.com/robbiemu/aclarai-contracts"
+Issues = "https://github.com/robbiemu/aclarai-contracts/issues"
+Changelog = "https://github.com/robbiemu/aclarai-contracts/blob/main/CHANGELOG.md"
+
+[project.optional-dependencies]
+test = ["pytest>=8"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/aclarai_contracts"]
+
+[tool.hatch.build.targets.sdist]
+include = ["/src/aclarai_contracts", "/tests", "/README.md", "/CHANGELOG.md", "/LICENSE", "/COPYING", "/NOTICE", "/pyproject.toml"]
+exclude = ["**/__pycache__", "*.pyc", "**/.DS_Store"]
