@@ -66,6 +66,84 @@ class Evidence:
 
 
 @dataclass(frozen=True)
+class EvidenceIdentity:
+    """A logical evidence ID local to one source in one scope."""
+
+    scope: Scope
+    source_id: str
+    id: str
+
+    def __post_init__(self):
+        if not isinstance(self.scope, Scope):
+            raise TypeError("an evidence identity requires a scope")
+        _required(self.source_id, self.id)
+
+
+@dataclass(frozen=True)
+class EvidenceRevision:
+    """Bind a logical identity to an exact, whole native unit."""
+
+    identity: EvidenceIdentity
+    ref: Ref
+
+    def __post_init__(self):
+        if not isinstance(self.identity, EvidenceIdentity) or not isinstance(
+            self.ref, Ref
+        ):
+            raise TypeError("expected an evidence identity and a native ref")
+        if (
+            self.identity.scope != self.ref.scope
+            or self.identity.source_id != self.ref.source_id
+            or self.ref.start is not None
+        ):
+            raise ValueError("expected a whole unit in the identity's scope and source")
+
+
+@dataclass(frozen=True)
+class Succession:
+    """A transition within one source. A candidate is an unapproved proposal."""
+
+    predecessors: tuple[EvidenceRevision, ...]
+    successors: tuple[EvidenceRevision, ...]
+    relation: str
+
+    def __post_init__(self):
+        _required(self.relation)
+        for side in (self.predecessors, self.successors):
+            if not isinstance(side, tuple) or not all(
+                isinstance(item, EvidenceRevision) for item in side
+            ):
+                raise TypeError("expected a tuple of evidence revisions")
+            if len({item.ref.unit_id for item in side}) != len(side):
+                raise ValueError("duplicate native unit on one side of succession")
+
+        before, after = len(self.predecessors), len(self.successors)
+        if not (
+            (
+                self.relation in ("same", "candidate", "correction")
+                and before == after == 1
+            )
+            or (self.relation == "merge" and before > 1 and after == 1)
+            or (self.relation == "split" and before == 1 and after > 1)
+            or (self.relation == "withdrawn" and before == 1 and after == 0)
+        ):
+            raise ValueError("invalid succession relation or cardinality")
+
+        revisions = self.predecessors + self.successors
+        if len({(item.ref.scope, item.ref.source_id) for item in revisions}) != 1:
+            raise ValueError("succession requires one scope and source")
+        if len({item.ref for item in revisions}) != len(revisions):
+            raise ValueError("succession requires distinct native refs")
+        if self.relation == "same":
+            if self.predecessors[0].identity != self.successors[0].identity:
+                raise ValueError("same requires a shared logical identity")
+        elif len({item.identity for item in revisions}) != len(revisions):
+            raise ValueError(
+                "logical identities must be distinct unless relation is same"
+            )
+
+
+@dataclass(frozen=True)
 class Subject:
     scope: Scope
     id: str
@@ -195,6 +273,51 @@ class Knowledge(Protocol):
     def proposed_tests(self, goal: str) -> Answer[Assertion]: ...
 
 
+class Continuity(Protocol):
+    """Optional workspace journal. Native lookups still go through Knowledge."""
+
+    def can_supersede(
+        self,
+        source_id: str,
+        old: frozenset[tuple[str, str]],
+        current: tuple[Evidence, ...],
+        inventory: Inventory,
+    ) -> bool: ...
+
+    def advance(
+        self,
+        heads: dict,
+        inventory: Inventory,
+        provider: Knowledge,
+        *,
+        unchanged: bool = False,
+    ) -> dict: ...
+
+    def describe(self, source: str, head: str) -> dict: ...
+
+    def resolve(
+        self,
+        source: str,
+        head: str,
+        logical_id: str,
+        inventory: Inventory,
+        provider: Knowledge,
+    ) -> dict | None: ...
+
+    def decide(
+        self,
+        source: str,
+        head: str,
+        inventory: Inventory,
+        provider: Knowledge,
+        relation: str,
+        before: list[str],
+        after: list[str],
+        confirm_occurrence: bool = False,
+        base: str | None = None,
+    ) -> dict: ...
+
+
 class Writer(Protocol):
     def approve(self, assertion: Assertion) -> Any: ...
 
@@ -260,11 +383,14 @@ __all__ = [
     "API_VERSION",
     "Answer",
     "Assertion",
+    "Continuity",
     "Document",
     "Edit",
     "EditGroup",
     "Editor",
     "Evidence",
+    "EvidenceIdentity",
+    "EvidenceRevision",
     "Extractor",
     "Hold",
     "Inventory",
@@ -275,6 +401,7 @@ __all__ = [
     "Scope",
     "Status",
     "Subject",
+    "Succession",
     "Writer",
     "from_dict",
     "to_dict",
