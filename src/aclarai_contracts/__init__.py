@@ -247,6 +247,69 @@ class Document:
 
 
 @dataclass(frozen=True)
+class ChatExcerpt:
+    """One-based turn and exact half-open character range within that turn."""
+
+    turn: int
+    start: int
+    end: int
+    topic: str = ""
+
+    def __post_init__(self):
+        if (
+            not all(type(n) is int for n in (self.turn, self.start, self.end))
+            or self.turn < 1
+            or not 0 <= self.start < self.end
+            or not isinstance(self.topic, str)
+        ):
+            raise ValueError("invalid conversation excerpt")
+
+    def resolve(self, document: Document) -> str:
+        if not 1 <= self.turn <= len(document.passages):
+            raise ValueError("missing conversation turn")
+        text = document.passages[self.turn - 1].text
+        if not 0 <= self.start < self.end <= len(text):
+            raise ValueError("invalid excerpt range")
+        return text[self.start : self.end]
+
+
+@dataclass(frozen=True)
+class ChatDigest:
+    """Selections refer to the attached source revision. No generated claims."""
+
+    document: Document
+    highlights: tuple[ChatExcerpt, ...]
+    connections: tuple[ChatExcerpt, ...] = ()
+
+    def __post_init__(self):
+        doc = self.document
+        if (
+            doc.kind != "conversation"
+            or not self.highlights
+            or any(
+                part.path != doc.ref.source_id
+                or part.revision != doc.ref.revision
+                or not part.role.strip()
+                or not part.text.strip()
+                or part.start < 0
+                or part.end - part.start != len(part.text)
+                or (doc.ref.start is not None and part.start < doc.ref.start)
+                or (doc.ref.end is not None and part.end > doc.ref.end)
+                for part in doc.passages
+            )
+        ):
+            raise ValueError("invalid conversation provenance")
+        for excerpt in (*self.highlights, *self.connections):
+            _required(excerpt.resolve(doc))
+        for connection in self.connections:
+            _required(connection.topic)
+            if connection.topic.casefold() not in " ".join(
+                connection.resolve(doc).casefold().split()
+            ):
+                raise ValueError("shared wording absent from excerpt")
+
+
+@dataclass(frozen=True)
 class Edit:
     target: Passage
     replacement: str
@@ -383,6 +446,8 @@ __all__ = [
     "API_VERSION",
     "Answer",
     "Assertion",
+    "ChatDigest",
+    "ChatExcerpt",
     "Continuity",
     "Document",
     "Edit",
