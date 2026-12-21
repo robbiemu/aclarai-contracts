@@ -1,34 +1,38 @@
 # aclarai-contracts
-Shared Python types and provider interfaces for evidence, citations, relationships and reviewed edits in aclarai.
 
-## Version 1
+This library lets the [aclarai client](https://github.com/robbiemu/aclarai) and its components exchange a passage, an exact citation or a proposed edit without importing a database driver, a model or a Markdown writer. Install the client if you want to turn exported chats into notes. Use this package directly when building or testing an integration.
 
-Use the local candidate wheel or, once published, install with `python -m pip install aclarai-contracts==0.2.0` on Python 3.11 or newer. The distribution
-has no runtime dependencies. Consumers check API_VERSION before invoking a plugin.
-Use to_dict and from_dict for JSON data. Retain the API version in the enclosing
-store or transport. Unknown fields fail closed.
+## Try a citation
 
-A Scope selects a provider, workspace and all required tags. Ref.identity excludes
-the revision and optional half-open Unicode code point span. Each ref in an
-assertion must belong to that authority. An observation points at its constituent
-refs through Evidence.sources. A new trial uses a new subject and a derived_from
-assertion to the original. A proposed_test is pending. Only complete answers
-establish absence. Writer is a separate capability. Providers remain responsible
-for access checks, complete citation sets and currentness.
+Use Python 3.11 or later. From the extracted 0.4.0 offline kit, install the wheel in a fresh environment.
 
-Package 0.2.0 includes optional evidence succession types under `API_VERSION = 1`.
-`EvidenceIdentity` names a logical item within a scope and source.
-`EvidenceRevision` pairs it with a whole, exact native `Ref`. Existing citations
-keep their original refs. A `Succession` records one-to-one continuity (`same`),
-an unapproved one-to-one proposal (`candidate`), a one-to-one `correction`,
-a many-to-one `merge`, a one-to-many `split`, or one item `withdrawn` without a
-successor. Only `same` carries the logical ID forward. Providers verify continuity
-and review decisions. A candidate never authorizes redirecting a citation.
-The optional `Continuity` protocol describes the journal used by the host.
-The provider decides whether a source may supersede a previous synthesis,
-derives history from validated scans, and checks any resolution or decision
-against live evidence. Existing `Knowledge` implementations need no new methods.
+```sh
+python -m pip install --no-index --find-links ./wheels aclarai-contracts==0.4.0
+```
 
-Passage spans are half-open code point offsets into the exact UTF-8 file revision.
-Local edit supports and private comparisons stay local. Metadata uses the
-provider name as a namespace. Run tests with `python -m pytest tests` after installation.
+```python
+from aclarai_contracts import ChatExcerpt, Document, Passage, Ref, Scope
+
+source = Ref(Scope("chats", "local"), "site", "trial", "r1", 0, 18)
+turn = Passage("site", "r1", "A rain garden", 5, 18, "Site", "Lee")
+doc = Document(source, "conversation", (turn,))
+print(ChatExcerpt(1, 2, 13).resolve(doc))  # rain garden
+```
+
+A `Passage` addresses a half-open range of Unicode characters in the document. The chat importer measures this range in a normalized transcript. A `ChatExcerpt` selects a one-based turn and a zero-based, end-exclusive range **inside that turn**. A `ChatDigest` binds these selections and shared phrases to one document revision.
+
+## What API 1 guarantees
+
+The distribution version is 0.4.0. The interface level remains `API_VERSION = 1`. Check it before loading a component. Use `to_dict` and `from_dict` for JSON records and retain the API version in the enclosing store. Unknown record fields fail validation.
+
+- `Scope` identifies a source, workspace and all required tags. `Ref.identity` uses that scope, source ID and unit ID. A revision and optional span identify the exact reading of that unit.
+- An observation cites its backing records through `Evidence.sources`. An assertion's citations must belong to its authority. A proposed test supplies no result. A completed trial gets its own identity and can link to the original with `derived_from`.
+- Only a complete answer can establish absence. Providers check authorization, currency and citation coverage. `Writer` is a separate capability. Keep private comparisons local.
+
+## Optional evidence history
+
+`EvidenceIdentity` names a logical item within a scope and source. `EvidenceRevision` pairs it with an exact native reference. A `Succession` records continuity (`same`), an unapproved match (`candidate`), a `correction`, a `merge`, a `split` or a `withdrawn` item. Only `same` carries the logical ID forward. Earlier citations keep their original references.
+
+The `Continuity` interface lets a provider advance a journal from validated reads and check decisions against live evidence. Implementing `Knowledge` alone requires no journal.
+
+For development, install the test extra from this repository in a separate environment and run `python -m pytest tests`.

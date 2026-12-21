@@ -75,7 +75,7 @@ jobs:
           python -m venv "$RUNNER_TEMP/installed"
           source "$RUNNER_TEMP/installed/bin/activate"
           python -I -m pip install --no-index --find-links wheels --require-hashes -r project/.github/release/test.txt
-          python -I -m pip install --no-index --find-links wheels 'aclarai-contracts==0.2.0'
+          python -I -m pip install --no-index --find-links wheels 'aclarai-contracts==0.4.0'
           python -I -m pip check
           cp -R project/tests "$RUNNER_TEMP/tests"
           cd "$RUNNER_TEMP"
@@ -121,7 +121,7 @@ jobs:
         run: |
           set -euo pipefail
           test "$GITHUB_REPOSITORY" = 'robbiemu/aclarai-contracts'
-          test "$GITHUB_REF" = 'refs/tags/v0.2.0'
+          test "$GITHUB_REF" = 'refs/tags/v0.4.0'
           test "$GITHUB_SHA" = "$APPROVED_COMMIT"
           [[ "$APPROVED_CHECKSUMS" =~ ^[0-9a-f]{64}$ ]]
           cd payload
@@ -153,7 +153,7 @@ jobs:
           set -euo pipefail
           mkdir dist
           case "$PACKAGE" in
-            aclarai-contracts) cp payload/aclarai_contracts-0.2.0-py3-none-any.whl payload/aclarai_contracts-0.2.0.tar.gz dist/ ;;
+            aclarai-contracts) cp payload/aclarai_contracts-0.4.0-py3-none-any.whl payload/aclarai_contracts-0.4.0.tar.gz dist/ ;;
             *) exit 1 ;;
           esac
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
@@ -185,7 +185,7 @@ jobs:
           set -euo pipefail
           mkdir dist
           case "$PACKAGE" in
-            aclarai-contracts) cp payload/aclarai_contracts-0.2.0-py3-none-any.whl payload/aclarai_contracts-0.2.0.tar.gz dist/ ;;
+            aclarai-contracts) cp payload/aclarai_contracts-0.4.0-py3-none-any.whl payload/aclarai_contracts-0.4.0.tar.gz dist/ ;;
             *) exit 1 ;;
           esac
       - uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086  # v1.14.3
